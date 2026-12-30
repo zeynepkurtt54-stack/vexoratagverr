@@ -1,0 +1,63 @@
+name: Build & Release vexoratagver
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Verify layout
+        run: |
+          test -f pom.xml
+          test -f src/main/resources/plugin.yml
+          test -f src/main/java/com/vexora/tagver/VexoraTagVerPlugin.java
+
+      - name: Build JAR
+        run: mvn -B -ntp clean package
+
+      - name: Verify JAR contents
+        run: |
+          JAR_FILE="target/vexoratagver.jar"
+          test -s "$JAR_FILE"
+          jar tf "$JAR_FILE" | grep -q "plugin.yml"
+          jar tf "$JAR_FILE" | grep -q "com/vexora/tagver/VexoraTagVerPlugin.class"
+          jar tf "$JAR_FILE" | grep -q "com/vexora/tagver/TagVerCommand.class"
+          jar tf "$JAR_FILE" | grep -q "com/vexora/tagver/TagVerListener.class"
+          sha256sum "$JAR_FILE" > target/vexoratagver.jar.sha256
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vexoratagver-jar
+          if-no-files-found: error
+          path: |
+            target/vexoratagver.jar
+            target/vexoratagver.jar.sha256
+
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: vexoratagver (${{ github.run_number }})
+          generate_release_notes: true
+          files: |
+            target/vexoratagver.jar
+            target/vexoratagver.jar.sha256
