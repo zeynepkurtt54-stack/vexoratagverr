@@ -1,0 +1,13 @@
+name: vexoratagver
+version: 1.0.0
+main: com.vexora.tagver.VexoraTagVerPlugin
+api-version: "1.21"
+commands:
+  tagmenu:
+    description: Oyuncu kafasi uzerinden tag verme menusunu acar
+    permission: vexora.tagver
+    usage: /tagmenu
+permissions:
+  vexora.tagver:
+    default: op
+    
